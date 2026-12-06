@@ -1,0 +1,21 @@
+# Sigenergy + Octopus example (the setup the card was designed on).
+type: custom:energy-summary-card
+cost: sensor.net_electricity_cost_today
+rate: sensor.octopus_tariffs_actual_import_current_rate
+export_rate: sensor.octopus_tariffs_export_current_rate
+solar: sensor.sigen_plant_pv_power
+grid: sensor.sigen_plant_grid_active_power        # positive = importing
+battery: sensor.sigen_plant_battery_power         # positive = charging
+battery_soc: sensor.sigen_plant_battery_state_of_charge
+home: sensor.sigen_plant_consumed_power
+circuits:
+  - entity: sensor.cu_house_power
+    name: House
+  - entity: sensor.cu_kitchen_power
+    name: Kitchen
+  - entity: sensor.cu_cabin_power
+    name: Cabin
+    included_in: sensor.cu_kitchen_power
+tap_action:
+  action: navigate
+  navigation_path: /dash-z-admin/energy
