@@ -79,3 +79,7 @@ The layout is drawn at 420 × 212 and scales to the card's width, so give it roo
 ```sh
 node --test test/card.test.cjs
 ```
+
+## Releasing
+
+Bump `VERSION` in `energy-summary-card.js`, add a matching `## vX.Y.Z` section to `CHANGELOG.md`, and push to `main`. The Release workflow runs the tests and publishes the release with that changelog section as its notes. Nothing is published if the version already has a release.
