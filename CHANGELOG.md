@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.2
+
+- Flow row: solar and grid labels sit outside their icons, so every line ends on an icon.
+- Dots on the line up to home are coloured by what is powering the house right now (solar first, then battery, then grid), shared out in proportion.
+- The battery ring's empty track uses the divider colour, so a nearly empty battery still shows its ring.
+
 ## v1.0.1
 
 - Default width in sections views is now the full section width (12 columns) instead of half, so the card no longer renders small. It still scales to whatever width you give it.

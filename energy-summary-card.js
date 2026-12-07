@@ -1,5 +1,5 @@
-/* Energy Summary Card v1.0.1 - compact live energy summary, theme-agnostic, no dependencies. */
-const VERSION = '1.0.1';
+/* Energy Summary Card v1.0.2 - compact live energy summary, theme-agnostic, no dependencies. */
+const VERSION = '1.0.2';
 const W = 420, H = 212;           // design size; the card scales to its column width
 const IDLE_KW = 0.05;             // below this a flow counts as idle
 const MIN_SEGMENT_KW = 0.02;      // circuits below this are left out of the ring

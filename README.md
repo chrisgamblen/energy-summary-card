@@ -26,7 +26,7 @@ A compact Home Assistant card for a wall dashboard: today's electricity cost, li
 
 1. Download `energy-summary-card.js` from a [release](https://github.com/chrisgamblen/energy-summary-card/releases).
 2. Copy it to `/config/www/energy-summary-card/energy-summary-card.js`.
-3. Register `/local/energy-summary-card/energy-summary-card.js?v=1.0.1` as a **JavaScript module** in dashboard resources.
+3. Register `/local/energy-summary-card/energy-summary-card.js?v=1.0.2` as a **JavaScript module** in dashboard resources.
 4. Reload the frontend. Update the version query when replacing the file.
 
 ## Configuration
