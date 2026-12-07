@@ -26,7 +26,7 @@ A compact Home Assistant card for a wall dashboard: today's electricity cost, li
 
 1. Download `energy-summary-card.js` from a [release](https://github.com/chrisgamblen/energy-summary-card/releases).
 2. Copy it to `/config/www/energy-summary-card/energy-summary-card.js`.
-3. Register `/local/energy-summary-card/energy-summary-card.js?v=1.0.0` as a **JavaScript module** in dashboard resources.
+3. Register `/local/energy-summary-card/energy-summary-card.js?v=1.0.1` as a **JavaScript module** in dashboard resources.
 4. Reload the frontend. Update the version query when replacing the file.
 
 ## Configuration
@@ -71,6 +71,8 @@ tap_action:
 | `tap_action` | | Standard Home Assistant action, for example navigate to your energy dashboard. |
 
 Power sensors can be in W, kW or MW. Flows under 0.05 kW count as idle.
+
+The layout is drawn at 420 × 212 and scales to the card's width, so give it room: in a sections view it takes the full section width by default. Set `grid_options: {columns: …}` to size it.
 
 ## Development
 

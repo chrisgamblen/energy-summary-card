@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.1
+
+- Default width in sections views is now the full section width (12 columns) instead of half, so the card no longer renders small. It still scales to whatever width you give it.
+- The visual editor's starting config skips "inverted" sensors and prefers a consumption sensor for home.
+
 ## v1.0.0
 
 First release.

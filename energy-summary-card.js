@@ -1,5 +1,5 @@
-/* Energy Summary Card v1.0.0 - compact live energy summary, theme-agnostic, no dependencies. */
-const VERSION = '1.0.0';
+/* Energy Summary Card v1.0.1 - compact live energy summary, theme-agnostic, no dependencies. */
+const VERSION = '1.0.1';
 const W = 420, H = 212;           // design size; the card scales to its column width
 const IDLE_KW = 0.05;             // below this a flow counts as idle
 const MIN_SEGMENT_KW = 0.02;      // circuits below this are left out of the ring
@@ -339,18 +339,18 @@ class EnergySummaryCard extends HTMLElement {
   }
   static getStubConfig(hass) {
     const ids = Object.keys(hass?.states ?? {});
-    const find = (...patterns) => ids.find(id => id.startsWith('sensor.') && patterns.every(p => p.test(id)));
+    const find = (...patterns) => ids.find(id => id.startsWith('sensor.') && !/invert/.test(id) && patterns.every(p => p.test(id)));
     return {
       cost: find(/cost/, /today/) ?? 'sensor.electricity_cost_today',
       solar: find(/(pv|solar)/, /power/) ?? 'sensor.solar_power',
       grid: find(/grid/, /power/) ?? 'sensor.grid_power',
       battery: find(/battery/, /power/) ?? 'sensor.battery_power',
       battery_soc: find(/battery/, /(soc|state_of_charge)/) ?? 'sensor.battery_state_of_charge',
-      home: find(/(home|house|load|consum)/, /power/) ?? 'sensor.home_power',
+      home: find(/(consumed|load|consumption)/, /power/) ?? find(/home/, /power/) ?? 'sensor.home_power',
     };
   }
   getCardSize() { return 4; }
-  getGridOptions() { return {columns:6, min_columns:6, rows:'auto'}; }
+  getGridOptions() { return {columns:12, min_columns:6, rows:'auto'}; }
 }
 EnergySummaryCard.model = model;
 
