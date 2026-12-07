@@ -100,3 +100,19 @@ test('tap action dispatches hass-action', () => {
   assert.equal(card.dispatched[0].type, 'hass-action');
   assert.equal(card.dispatched[0].detail.config.tap_action.navigation_path, '/energy');
 });
+test('home mix: solar first, then battery, then grid', () => {
+  const mix = model({ 'sensor.pv': st(0.6), 'sensor.batt': st(-0.8), 'sensor.grid': st(0.5), 'sensor.home': st(1.9) }).homeMix;
+  assert.deepEqual(Array.from(mix, x => x.source), ['solar', 'battery', 'grid']);
+  assert.ok(Math.abs(mix[2].kw - 0.5) < 1e-9);
+  assert.deepEqual(Array.from(model().homeMix, x => x.source), ['grid']);
+  const sunny = model({ 'sensor.pv': st(5.8), 'sensor.grid': st(-3.1), 'sensor.batt': st(1.2), 'sensor.home': st(1.5) }).homeMix;
+  assert.deepEqual(Array.from(sunny, x => x.source), ['solar']);
+});
+test('mix dots are shared out in proportion and interleaved', () => {
+  const slots = Array.from(Card.mixSlots([6, 3, 1], 10));
+  assert.equal(slots.filter(s => s === 0).length, 6);
+  assert.equal(slots.filter(s => s === 1).length, 3);
+  assert.equal(slots.filter(s => s === 2).length, 1);
+  assert.notDeepEqual(slots.slice(0, 3), [0, 0, 0]);
+  assert.equal(Card.mixSlots([], 10).length, 0);
+});

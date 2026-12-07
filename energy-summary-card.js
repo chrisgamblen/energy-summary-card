@@ -92,6 +92,31 @@ function segments(config, states, homeKw) {
   return out.filter(s => s.kw !== null && s.kw >= MIN_SEGMENT_KW);
 }
 
+const MIX_COLOURS = {solar:'var(--energy-solar-color, #ff9800)', battery:'var(--energy-battery-out-color, #4db6ac)', grid:'var(--energy-grid-consumption-color, #488fc2)'};
+// What is powering the house right now: solar first, then battery discharge, then grid (as the Energy dashboard attributes it).
+function homeMix(m) {
+  const home = Math.max(m.home.kw ?? 0, 0);
+  const solar = Math.min(Math.max(m.solar.kw ?? 0, 0), home);
+  const battery = m.battery.discharging ? Math.min(-m.battery.kw, home - solar) : 0;
+  const grid = Math.max(home - solar - battery, 0);
+  return [['solar', solar], ['battery', battery], ['grid', grid]]
+    .filter(([, kw]) => kw >= IDLE_KW).map(([source, kw]) => ({source, kw, color: MIX_COLOURS[source]}));
+}
+// Spread N dots across sources in proportion, interleaved (smooth weighted round-robin).
+function mixSlots(weights, n = 10) {
+  const total = weights.reduce((a, b) => a + b, 0);
+  if (!total) return [];
+  const current = weights.map(() => 0), slots = [];
+  for (let i = 0; i < n; i++) {
+    weights.forEach((w, j) => { current[j] += w / total; });
+    let best = 0;
+    current.forEach((c, j) => { if (c > current[best]) best = j; });
+    current[best] -= 1;
+    slots.push(best);
+  }
+  return slots;
+}
+
 function model(config, states, locale) {
   const sign = (v, invert) => v === null ? null : (invert ? -v : v);
   const solarKw = config.solar ? kw(states[config.solar]) : null;
@@ -125,6 +150,7 @@ function model(config, states, locale) {
     ? (exportRate ? `Exporting at ${exportRate}` : m.status)
     : (rate ? `${rate} \u00b7 ${m.status}` : m.status);
   m.segments = segments(config, states, homeKw);
+  m.homeMix = homeMix(m);
   return m;
 }
 
@@ -142,6 +168,8 @@ svg.fl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;over
 .dots.on{opacity:1;animation:flow var(--dur,2s) linear infinite}
 .dots.rev{animation-direction:reverse}
 @keyframes flow{to{stroke-dashoffset:-28}}
+.mix{fill:none;stroke-width:4;stroke-linecap:round;animation:mix var(--dur,10s) linear infinite}
+@keyframes mix{from{stroke-dashoffset:var(--o0)}to{stroke-dashoffset:var(--o1)}}
 .money{position:absolute;left:18px;top:14px;max-width:230px}
 .lab{font-size:13px}
 .amt{font-size:46px;font-weight:300;line-height:1.05;white-space:nowrap;transition:color .4s}
@@ -162,16 +190,16 @@ svg.fl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;over
 .nv small{display:block;font-size:12px;font-weight:400;color:var(--secondary-text-color)}
 .hub{position:absolute;left:210px;top:160px;transform:translate(-50%,-50%);width:56px;height:56px;display:grid;place-items:center;color:var(--bc)}
 .hub .soc{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-.hub .trk{stroke:var(--secondary-background-color, rgba(127,127,127,.15))}
+.hub .trk{stroke:var(--divider-color, rgba(127,127,127,.25))}
 .hub .arc{stroke:var(--bc);stroke-linecap:round;transition:stroke-dashoffset .8s,stroke .4s}
 .hub.charging .arc{animation:pulse 1.8s ease-in-out infinite}
 .hub ha-icon{--mdc-icon-size:24px;display:flex}
 @keyframes pulse{50%{opacity:.55}}
 .hidden{display:none!important}
-@media (prefers-reduced-motion:reduce){.dots.on,.hub.charging .arc{animation:none}}
+@media (prefers-reduced-motion:reduce){.mix,.dots.on,.hub.charging .arc{animation:none}}
 `;
 
-const SOLAR = 'M104 160 H180', GRID = 'M296 160 H240', HOME = 'M230 142 C268 112 356 136 356 100';
+const SOLAR = 'M104 160 H180', GRID = 'M316 160 H240', HOME = 'M230 142 C268 112 356 136 356 100';
 const RING_R = 36, RING_C = 2 * Math.PI * RING_R, SOC_R = 25, SOC_C = 2 * Math.PI * SOC_R;
 
 const TEMPLATE = `
@@ -180,17 +208,17 @@ const TEMPLATE = `
     <path class="ln" data-k="solarLn" d="${SOLAR}"/><path class="ln" d="${GRID}"/><path class="ln" d="${HOME}"/>
     <path class="dots" data-k="solarDots" d="${SOLAR}" style="stroke:var(--energy-solar-color,#ff9800)"/>
     <path class="dots" data-k="gridDots" d="${GRID}"/>
-    <path class="dots" data-k="homeDots" d="${HOME}" style="stroke:var(--primary-text-color)"/>
+    <g data-k="homeDots"></g>
   </svg>
   <div class="money" data-k="money"><div class="lab sec" data-k="lab"></div><div class="amt num" data-k="amt"></div><div class="sub sec num" data-k="sub"></div></div>
   <div class="legend num" data-k="legend"></div>
   <div class="home"><svg class="segs" viewBox="0 0 80 80" data-k="segs"></svg><ha-icon icon="mdi:home-outline"></ha-icon><span class="num" data-k="homeV"></span></div>
-  <div class="nd" data-k="solarIc" style="left:34px;top:160px;--c:var(--energy-solar-color,#ff9800)"><ha-icon icon="mdi:solar-power-variant"></ha-icon></div>
-  <div class="nv num" data-k="solarNv" style="left:56px;top:143px"><span data-k="solarV"></span><small>Solar</small></div>
+  <div class="nd" data-k="solarIc" style="left:86px;top:160px;--c:var(--energy-solar-color,#ff9800)"><ha-icon icon="mdi:solar-power-variant"></ha-icon></div>
+  <div class="nv num" data-k="solarNv" style="right:356px;top:143px;text-align:right"><span data-k="solarV"></span><small>Solar</small></div>
   <div class="hub" data-k="hub"><svg class="soc" viewBox="0 0 56 56"><circle class="trk" cx="28" cy="28" r="${SOC_R}" fill="none" stroke-width="4"/><circle class="arc" data-k="arc" cx="28" cy="28" r="${SOC_R}" fill="none" stroke-width="4" stroke-dasharray="${SOC_C.toFixed(1)}" stroke-dashoffset="${SOC_C.toFixed(1)}"/></svg><ha-icon data-k="battIc"></ha-icon></div>
   <div class="nv num" style="left:210px;top:190px;transform:translateX(-50%);font-size:13px"><span data-k="soc"></span> <span class="sec" style="font-weight:400" data-k="bst"></span></div>
-  <div class="nd" data-k="gridIc" style="left:386px;top:160px"><ha-icon icon="mdi:transmission-tower"></ha-icon></div>
-  <div class="nv num" style="right:56px;top:143px;text-align:right"><span data-k="gridV"></span><small data-k="gridL">Grid</small></div>
+  <div class="nd" data-k="gridIc" style="left:334px;top:160px"><ha-icon icon="mdi:transmission-tower"></ha-icon></div>
+  <div class="nv num" style="left:356px;top:143px"><span data-k="gridV"></span><small data-k="gridL">Grid</small></div>
 </div></div></ha-card>`;
 
 const flowDuration = v => `${Math.max(0.6, Math.min(4, 3 / Math.max(Math.abs(v ?? 0), 0.3))).toFixed(2)}s`;
@@ -312,7 +340,22 @@ class EnergySummaryCard extends HTMLElement {
     };
     flow(e.solarDots, m.solar.kw, m.solar.enabled && !m.solar.idle);
     flow(e.gridDots, m.grid.kw, !m.grid.idle, m.grid.exporting, gridColour);
-    flow(e.homeDots, m.home.kw, (m.home.kw ?? 0) >= IDLE_KW);
+    const SLOTS = 10, STEP = 14, PERIOD = SLOTS * STEP;
+    const slots = mixSlots(m.homeMix.map(x => x.kw), SLOTS);
+    const dur = (parseFloat(flowDuration(m.home.kw)) * SLOTS / 2).toFixed(2);
+    const mixKey = slots.join('') + m.homeMix.map(x => x.source).join();
+    if (mixKey === this._mixKey) {
+      e.homeDots.querySelectorAll('path').forEach(path => path.style.setProperty('--dur', `${dur}s`));
+      return;
+    }
+    this._mixKey = mixKey;
+    e.homeDots.innerHTML = m.homeMix.map((x, j) => {
+      const at = slots.map((s, i) => s === j ? i : -1).filter(i => i >= 0);
+      if (!at.length) return '';
+      const dash = at.map((p, k) => `0 ${(((k + 1 < at.length ? at[k + 1] : at[0] + SLOTS) - p) * STEP)}`).join(' ');
+      const o0 = -at[0] * STEP;
+      return `<path class="mix" d="${HOME}" style="stroke:${x.color};stroke-dasharray:${dash};--o0:${o0};--o1:${o0 - PERIOD};--dur:${dur}s"/>`;
+    }).join('');
   }
 
   static getConfigForm() {
@@ -353,6 +396,7 @@ class EnergySummaryCard extends HTMLElement {
   getGridOptions() { return {columns:12, min_columns:6, rows:'auto'}; }
 }
 EnergySummaryCard.model = model;
+EnergySummaryCard.mixSlots = mixSlots;
 
 if (!customElements.get('energy-summary-card')) {
   customElements.define('energy-summary-card', EnergySummaryCard);
